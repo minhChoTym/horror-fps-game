@@ -14,6 +14,7 @@ import {
   plasterTexture,
   ceilingTexture,
 } from '../utils/TextureFactory.js';
+import Furniture from './Furniture.js';
 
 // Builds the explorable mansion geometry (floor, ceiling, walls with doorways,
 // and a little furniture) and registers wall colliders with the collision
@@ -137,43 +138,112 @@ export default class Mansion {
     this.collision.addRect(centerX, centerZ, dimX, dimZ);
   }
 
-  // A handful of furniture boxes to break up the rooms. They double as
-  // colliders so the player can't walk through them.
+  // Detailed, collidable furniture, decorations and emissive lamps placed per
+  // room with the Furniture factory. Pieces are kept clear of the doorways on
+  // the interior gridlines (±5.5) so doors can swing freely.
   _buildFurniture() {
-    const place = (x, z, sx, sy, sz) => {
-      const geo = new THREE.BoxGeometry(sx, sy, sz);
-      const mesh = new THREE.Mesh(geo, this._furnitureMat);
-      mesh.position.set(x, sy / 2, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.group.add(mesh);
-      this.collision.addRect(x, z, sx, sz);
-    };
-
+    const f = new Furniture(this.group, this.collision);
+    this.furniture = f;
+    const H = Math.PI / 2;
     const byId = (id) => ROOMS.find((r) => r.id === id);
     const c = (id) => roomCenter(byId(id));
+    let p;
 
-    // Dining table.
-    let p = c('dining');
-    place(p.x, p.z, 3.4, 0.9, 1.4);
-    // Kitchen counters (along a wall).
+    // ---- Dining room (0,-11): table, chairs, cabinet, art ----
+    p = c('dining');
+    f.rug(p.x, p.z, 4.5, 3);
+    f.table(p.x, p.z, 0, 2.6, 1.3);
+    f.plates(p.x, 0.96, p.z);
+    f.vase(p.x + 0.8, p.z, 0.9);
+    for (const dz of [-0.95, 0.95]) {
+      f.chair(p.x - 1.0, p.z + dz, H);
+      f.chair(p.x + 1.0, p.z + dz, -H);
+    }
+    f.cabinet(p.x - 2.5, p.z - 4.6, 0, 2.2, 1.2);
+    f.painting(p.x, 2.4, p.z - 4.95, { x: 0, z: 1 });
+    f.wallLamp(p.x - 3, 2.4, p.z - 4.9, { x: 0, z: 1 });
+    f.wallLamp(p.x + 3, 2.4, p.z - 4.9, { x: 0, z: 1 });
+
+    // ---- Kitchen (-11,-11): counters, fridge, cabinets ----
     p = c('kitchen');
-    place(p.x - 3.2, p.z, 1.2, 1.0, 6.5);
-    // Living room sofa + coffee table.
+    f.counter(p.x - 4.4, p.z, 0, 7);
+    f.appliance(p.x - 4.2, p.z - 4.2);
+    f.cabinet(p.x + 1.5, p.z - 4.6, 0, 2.4, 1.0);
+    f.table(p.x + 2, p.z + 1.5, 0, 1.6, 1.0);
+    f.chair(p.x + 2, p.z + 0.6, 0);
+    f.wallLamp(p.x, 2.4, p.z - 4.9, { x: 0, z: 1 });
+
+    // ---- Living room (-11,0): sofa, coffee table, shelves, dresser ----
     p = c('living');
-    place(p.x, p.z + 3.0, 3.2, 0.8, 1.0);
-    place(p.x, p.z, 1.6, 0.4, 0.9);
-    // Storage shelves.
-    p = c('storage');
-    place(p.x + 3.0, p.z, 1.0, 2.4, 6.0);
-    place(p.x - 3.0, p.z, 1.0, 2.4, 6.0);
-    // Laundry machines.
+    f.rug(p.x + 0.5, p.z, 4, 3);
+    f.sofa(p.x, p.z + 3.0, Math.PI, 2.8);
+    f.coffeeTable(p.x, p.z + 1.6);
+    f.dresser(p.x + 1.5, p.z - 4.6);
+    f.wardrobe(p.x - 1.8, p.z - 4.5);
+    f.shelf(p.x + 4.5, p.z + 2, H);
+    f.floorLamp(p.x + 4.4, p.z - 3.5);
+    f.painting(p.x, 2.4, p.z - 4.95, { x: 0, z: 1 });
+    f.wallLamp(p.x + 4.9, 2.4, p.z, { x: -1, z: 0 });
+
+    // ---- Laundry (11,0): machines, dresser, bed nook ----
     p = c('laundry');
-    place(p.x - 3.0, p.z - 3.0, 1.4, 1.2, 1.4);
-    place(p.x - 3.0, p.z - 1.0, 1.4, 1.2, 1.4);
-    // Atrium centrepiece (old fountain/pillar).
+    f.appliance(p.x + 4.0, p.z - 1.2);
+    f.appliance(p.x + 4.0, p.z + 0.4);
+    f.dresser(p.x + 4.0, p.z + 3.5, 0);
+    f.bed(p.x - 2.5, p.z, H);
+    f.bedsideTable(p.x - 2.5, p.z - 1.4);
+    f.wallLamp(p.x, 2.4, p.z - 4.9, { x: 0, z: 1 });
+
+    // ---- Storage (11,-11): heavy shelving + crates (items spawn here) ----
+    p = c('storage');
+    f.shelf(p.x + 4.4, p.z, H);
+    f.shelf(p.x - 4.4, p.z, H);
+    f.shelf(p.x, p.z - 4.5, 0);
+    f.cabinet(p.x + 2, p.z + 4.0, Math.PI, 2.0, 1.1);
+    f.wallLamp(p.x, 2.4, p.z - 4.9, { x: 0, z: 1 });
+
+    // ---- Foyer / entrance hall (0,11): console, chairs, wardrobe, art ----
+    p = c('foyer');
+    f.rug(p.x, p.z, 4, 3);
+    f.cabinet(p.x, p.z + 4.6, Math.PI, 2.4, 1.0);
+    f.vase(p.x - 1.6, p.z + 4.4, 1.2);
+    f.wardrobe(p.x + 4.4, p.z + 3.5, H);
+    f.chair(p.x - 4.2, p.z + 2, -H);
+    f.painting(p.x, 2.4, p.z + 4.95, { x: 0, z: -1 });
+    f.wallLamp(p.x - 3, 2.4, p.z + 4.9, { x: 0, z: -1 });
+    f.wallLamp(p.x + 3, 2.4, p.z + 4.9, { x: 0, z: -1 });
+
+    // ---- Atrium (0,0): centrepiece, plants, floor lamps ----
     p = c('atrium');
-    place(p.x, p.z, 1.4, 1.2, 1.4);
+    f.rug(p.x, p.z, 5, 5);
+    f.plant(p.x - 4.2, p.z - 4.2);
+    f.plant(p.x + 4.2, p.z - 4.2);
+    f.plant(p.x - 4.2, p.z + 4.2);
+    f.plant(p.x + 4.2, p.z + 4.2);
+    f.floorLamp(p.x - 3.5, p.z);
+    f.floorLamp(p.x + 3.5, p.z);
+    // Old stone centrepiece.
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.7, 0.9, 1.2, 12), this._furnitureMat,
+    );
+    pillar.position.set(p.x, 0.6, p.z);
+    pillar.castShadow = true;
+    this.group.add(pillar);
+    this.collision.addRect(p.x, p.z, 1.8, 1.8);
+
+    // ---- Bathrooms (kept dark; small cabinets only) ----
+    for (const id of ['bathWest', 'bathEast']) {
+      p = c(id);
+      f.cabinet(p.x, p.z - 4.6, 0, 1.6, 0.9);
+      f.dresser(p.x + 4.4, p.z, H);
+    }
+
+    this.furnitureMat = this._furnitureMat;
+  }
+
+  // Tick decorative lamp flicker (cheap emissive-only animation).
+  update(dt) {
+    if (this.furniture) this.furniture.update(dt);
   }
 
   // Pick a random walkable point inside a room (avoiding furniture/walls).
