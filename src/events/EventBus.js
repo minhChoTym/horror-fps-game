@@ -63,4 +63,7 @@ export const Events = {
   GAME_LOADED: 'game:loaded',
   SCARE: 'event:scare',
   LIGHT_FLICKER: 'event:flicker',
+  DOOR_TOGGLE: 'door:toggle',
+  DOOR_OPENED: 'door:opened',
+  GAME_WON: 'game:won',
 };

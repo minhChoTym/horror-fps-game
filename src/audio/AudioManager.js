@@ -22,6 +22,7 @@ export default class AudioManager {
     eventBus.on(Events.PLAYER_DAMAGE, () => this.thud());
     eventBus.on(Events.GAME_SAVED, () => this.blip(880, 0.06, 'triangle'));
     eventBus.on(Events.SCARE, () => this.scare());
+    eventBus.on(Events.DOOR_TOGGLE, ({ opening }) => this.door(opening));
   }
 
   // Lazily create the context on first user gesture.
@@ -148,6 +149,39 @@ export default class AudioManager {
       osc.start();
       osc.stop(this.ctx.currentTime + 0.62);
     });
+  }
+
+  // Creaking door hinge: a short filtered-noise sweep with a soft latch knock.
+  door(opening = true) {
+    if (!this.ctx) return;
+    const t0 = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    const a = opening ? 70 : 130;
+    const b = opening ? 150 : 60;
+    osc.frequency.setValueAtTime(a, t0);
+    osc.frequency.linearRampToValueAtTime(b, t0 + 0.7);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 700;
+    filter.Q.value = 6;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.07, t0 + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.8);
+    osc.connect(filter).connect(g).connect(this.master);
+    osc.start();
+    osc.stop(t0 + 0.82);
+    // Latch knock at the end.
+    const k = this.ctx.createOscillator();
+    const kg = this.ctx.createGain();
+    k.type = 'square';
+    k.frequency.value = 90;
+    kg.gain.setValueAtTime(0.12, t0 + 0.72);
+    kg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.86);
+    k.connect(kg).connect(this.master);
+    k.start(t0 + 0.72);
+    k.stop(t0 + 0.88);
   }
 
   footstep(sprinting) {

@@ -41,6 +41,15 @@ export default class Overlays {
       </div>
     `, true);
 
+    this.win = this._build('win-overlay', `
+      <h1>YOU ESCAPED</h1>
+      <p>The bookshelf swung aside and the cold night air rushed in. You slipped
+         out of the mansion alive — this time.</p>
+      <div class="row">
+        <button data-action="restart">PLAY AGAIN</button>
+      </div>
+    `, true);
+
     this._wire();
   }
 
@@ -72,4 +81,6 @@ export default class Overlays {
   hidePause() { this.pause.classList.add('hidden'); }
   showDeath() { this.death.classList.remove('hidden'); }
   hideDeath() { this.death.classList.add('hidden'); }
+  showWin() { this.win.classList.remove('hidden'); }
+  hideWin() { this.win.classList.add('hidden'); }
 }

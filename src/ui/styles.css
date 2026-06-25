@@ -350,3 +350,12 @@ body {
 #death-overlay h1 {
   color: #c0392b;
 }
+
+#win-overlay {
+  background: radial-gradient(circle at center, rgba(8, 18, 12, 0.85), rgba(0, 0, 0, 0.96));
+}
+
+#win-overlay h1 {
+  color: #7ad17a;
+  text-shadow: 0 2px 12px rgba(40, 160, 60, 0.5);
+}

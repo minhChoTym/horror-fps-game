@@ -25,14 +25,27 @@ export default class CollisionSystem {
     });
   }
 
-  // Convenience: add a collider from a centre + size (XZ only).
+  // Convenience: add a collider from a centre + size (XZ only). Returns the
+  // collider object so callers (e.g. doors) can toggle it on and off.
   addRect(centerX, centerZ, sizeX, sizeZ) {
-    this.colliders.push({
+    const c = {
       minX: centerX - sizeX / 2,
       maxX: centerX + sizeX / 2,
       minZ: centerZ - sizeZ / 2,
       maxZ: centerZ + sizeZ / 2,
-    });
+    };
+    this.colliders.push(c);
+    return c;
+  }
+
+  // Add/remove a previously created collider (used by openable doors).
+  removeCollider(c) {
+    const i = this.colliders.indexOf(c);
+    if (i !== -1) this.colliders.splice(i, 1);
+  }
+
+  addCollider(c) {
+    if (c && this.colliders.indexOf(c) === -1) this.colliders.push(c);
   }
 
   // Push a circle (centre `pos`, given radius) out of every overlapping

@@ -15,6 +15,9 @@ export default class InteractionSystem {
     this._toItem = new THREE.Vector3();
     this.current = null;
     this.enabled = true;
+    // Generic interactables (doors, hidden exit). Each implements
+    // { position, range, prompt, interact() } but has no itemId.
+    this.extras = [];
   }
 
   update() {
@@ -32,20 +35,21 @@ export default class InteractionSystem {
 
     let best = null;
     let bestScore = -Infinity;
-    for (const entity of this.spawner.entities) {
+    const consider = (entity) => {
       this._toItem.copy(entity.position).sub(camPos);
       const dist = this._toItem.length();
-      if (dist > entity.range) continue;
+      if (dist > entity.range) return;
       this._toItem.normalize();
       const facing = this._toItem.dot(this._forward);
-      if (facing < 0.55) continue; // must be roughly in front
-      // Prefer closer + more centred items.
+      if (facing < 0.5) return; // must be roughly in front
       const score = facing + (entity.range - dist) * 0.2;
       if (score > bestScore) {
         bestScore = score;
         best = entity;
       }
-    }
+    };
+    for (const entity of this.spawner.entities) consider(entity);
+    for (const entity of this.extras) consider(entity);
 
     if (best !== this.current) {
       this.current = best;
@@ -56,7 +60,8 @@ export default class InteractionSystem {
     }
 
     if (best && this.input.wasPressed('KeyE')) {
-      this._pickup(best);
+      if (best.itemId) this._pickup(best);
+      else best.interact(); // doors, hidden exit, etc.
     }
   }
 

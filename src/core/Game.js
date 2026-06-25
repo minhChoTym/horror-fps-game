@@ -6,6 +6,7 @@ import Renderer from './Renderer.js';
 import EventBus, { Events } from '../events/EventBus.js';
 import CollisionSystem from '../map/CollisionSystem.js';
 import Mansion from '../map/Mansion.js';
+import Doors from '../map/Doors.js';
 import LightingManager from '../lighting/LightingManager.js';
 import Player from '../player/Player.js';
 import Inventory from '../inventory/Inventory.js';
@@ -27,6 +28,7 @@ const GameState = {
   PAUSED: 'paused',
   INVENTORY: 'inventory',
   DEAD: 'dead',
+  WON: 'won',
 };
 
 export default class Game {
@@ -54,6 +56,7 @@ export default class Game {
     // --- World ---
     this.collision = new CollisionSystem();
     this.mansion = new Mansion(this.scene, this.collision).build();
+    this.doors = new Doors(this.scene, this.collision, this.eventBus);
     this.lighting = new LightingManager(this.scene, this.settings, this.eventBus);
     this.lighting.build();
 
@@ -74,6 +77,8 @@ export default class Game {
       inventory: this.inventory,
       eventBus: this.eventBus,
     });
+    this.interaction.extras = this.doors.interactables;
+    this.doors.onEscapeAttempt = () => this._tryEscape();
     this.enemies = new EnemyManager({
       scene: this.scene,
       mansion: this.mansion,
@@ -92,6 +97,7 @@ export default class Game {
     this._wireItemDrop();
     this._wireOverlays();
     this._wirePlayerEvents();
+    this._wireDoorScares();
     this._wirePointerLock();
 
     this._loop = this._loop.bind(this);
@@ -118,7 +124,9 @@ export default class Game {
         return true;
       }
       if (e.type === 'key') {
-        this.eventBus.emit(Events.NOTIFY, 'A rusty key. It must open something.');
+        this.eventBus.emit(
+          Events.NOTIFY, 'A rusty key. Perhaps a hidden door will yield to it.',
+        );
         return false;
       }
       return false;
@@ -147,6 +155,39 @@ export default class Game {
 
   _wirePlayerEvents() {
     this.eventBus.on(Events.PLAYER_DIED, () => this._onPlayerDied());
+    this.eventBus.on(Events.GAME_WON, () => this._onWin());
+  }
+
+  // 40% of door openings reveal the creature lunging from the far side, with a
+  // stinger, a light brown-out and a camera shake.
+  _wireDoorScares() {
+    this.eventBus.on(Events.DOOR_OPENED, ({ x, z, axis }) => {
+      if (this.state !== GameState.PLAYING) return;
+      if (Math.random() >= 0.4) return;
+      const off = 2.2;
+      let bx = x;
+      let bz = z;
+      const px = this.player.position;
+      if (axis === 'x') bx += px.x < x ? off : -off;
+      else bz += px.z < z ? off : -off;
+      this.enemies.jumpScareAt(bx, bz);
+      this.eventBus.emit(Events.SCARE);
+      this.eventBus.emit(Events.LIGHT_FLICKER);
+      this.player.shake(0.7);
+    });
+  }
+
+  // The hidden bookshelf passage opens only if the player carries the key.
+  _tryEscape() {
+    const idx = this.inventory.slots.findIndex((s) => s && s.id === 'key');
+    if (idx === -1) {
+      this.eventBus.emit(
+        Events.NOTIFY, 'A draft leaks from behind the shelf — but it needs a key.',
+      );
+      return false;
+    }
+    this.inventory.removeAt(idx, 1);
+    return true;
   }
 
   _wirePointerLock() {
@@ -201,6 +242,7 @@ export default class Game {
   }
 
   _resetWorld() {
+    this.doors.reset();
     this.player.health.setCurrent(this.player.health.max);
     this.player.stamina.setCurrent(this.player.stamina.max);
     this.player.health.dead = false;
@@ -218,6 +260,7 @@ export default class Game {
     this.ui.overlays.hideStart();
     this.ui.overlays.hidePause();
     this.ui.overlays.hideDeath();
+    this.ui.overlays.hideWin();
     this.state = GameState.PLAYING;
     this.player.controlsEnabled = true;
     this.interaction.enabled = true;
@@ -266,6 +309,15 @@ export default class Game {
     this.eventBus.emit(Events.SCARE);
   }
 
+  _onWin() {
+    if (this.state === GameState.WON) return;
+    this.state = GameState.WON;
+    this.player.controlsEnabled = false;
+    this.interaction.enabled = false;
+    this.input.exitPointerLock();
+    this.ui.overlays.showWin();
+  }
+
   // ---- Main loop ---------------------------------------------------------
   start() {
     this.ui.overlays.showStart();
@@ -281,6 +333,8 @@ export default class Game {
       this.interaction.update();
       this.spawner.update(dt, this.time.elapsed);
       this.enemies.update(dt);
+      this.doors.update(dt);
+      this.mansion.update(dt);
       this.lighting.update(dt, this.player.position);
       this.eventSystem.update(dt);
       this.audio.update(dt, {
@@ -288,9 +342,10 @@ export default class Game {
         sprinting: this.player.sprinting,
       });
     } else {
-      // Keep flashlight/items animating subtly even when paused-in-menu so the
+      // Keep doors/lamps/lights animating subtly even when paused-in-menu so the
       // scene doesn't look frozen, but don't advance gameplay.
-      this.spawner.update(dt, this.time.elapsed);
+      this.doors.update(dt);
+      this.mansion.update(dt);
       this.lighting.update(dt, this.player.position);
     }
 
