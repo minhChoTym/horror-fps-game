@@ -2,36 +2,40 @@ import * as THREE from 'three';
 import { getItemDef } from './itemDefs.js';
 import { uuid } from '../utils/math.js';
 
-// A pickup-able item that physically exists in the world. It renders as a small
-// solid (cheap, no textures, no dynamic light) whose emissive material makes it
-// glow in the dark on its own, and which gently bobs and spins to draw the eye.
-// Implements the `interactable` contract used by the InteractionSystem:
-// { position, prompt, range, interact() }.
+// A pickup-able item that physically exists in the world as a small static solid
+// resting on the ground (or a surface). It does not float or spin — it is a real
+// object the player walks up to and picks up with E. A faint emissive keeps it
+// findable in the dark without adding a dynamic light (lights are the main
+// per-fragment cost on weak GPUs). Implements the `interactable` contract used
+// by the InteractionSystem: { position, prompt, range, interact() }.
 export default class ItemEntity {
-  constructor(itemId, x, z, scene) {
+  constructor(itemId, x, z, scene, surfaceY = 0) {
     this.def = getItemDef(itemId);
     this.itemId = itemId;
     this.uid = uuid();
     this.scene = scene;
     this.range = 2.2;
     this.collected = false;
+    this.surfaceY = surfaceY;
 
     const geo = ItemEntity._geometryFor(itemId);
-    // Strong emissive so the item is visible in the dark without adding a real
-    // light (dynamic lights are the main per-fragment cost on weak GPUs).
     const mat = new THREE.MeshStandardMaterial({
       color: this.def.color,
       emissive: this.def.emissive,
-      emissiveIntensity: 1.8,
-      roughness: 0.5,
-      metalness: 0.2,
+      emissiveIntensity: 0.65,
+      roughness: 0.6,
+      metalness: 0.25,
     });
     this.mesh = new THREE.Mesh(geo, mat);
-    this.baseY = 0.6;
-    this.mesh.position.set(x, this.baseY, z);
+    this.mesh.castShadow = true;
+    // Rest the item on the surface (half its height above it).
+    this.mesh.position.set(x, surfaceY + ItemEntity._restHeight(itemId), z);
+    // Lay flat objects naturally; give a fixed random yaw so they look dropped.
+    if (itemId === 'key') this.mesh.rotation.x = Math.PI / 2;
+    if (itemId === 'battery') this.mesh.rotation.z = Math.PI / 2;
+    this.mesh.rotation.y = Math.random() * Math.PI * 2;
     this.mesh.userData.itemEntity = this;
 
-    this._phase = Math.random() * Math.PI * 2;
     scene.add(this.mesh);
   }
 
@@ -58,11 +62,24 @@ export default class ItemEntity {
     }
   }
 
-  update(dt, elapsed) {
-    if (this.collected) return;
-    this.mesh.position.y = this.baseY + Math.sin(elapsed * 2 + this._phase) * 0.08;
-    this.mesh.rotation.y += dt * 1.2;
+  // Half-height so the object sits on a surface instead of intersecting it.
+  static _restHeight(id) {
+    switch (id) {
+      case 'medkit':
+        return 0.14;
+      case 'vitamins':
+        return 0.13;
+      case 'battery':
+        return 0.09; // lying on its side (radius)
+      case 'key':
+        return 0.04;
+      default:
+        return 0.18;
+    }
   }
+
+  // Items are static; nothing to animate each frame.
+  update() {}
 
   // Called by the InteractionSystem. Returns the stack to add to inventory.
   interact() {
