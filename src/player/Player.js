@@ -28,6 +28,7 @@ export default class Player {
 
     this._bob = 0;
     this._bobAmount = 0;
+    this._shake = 0; // decaying screen-shake amount (jump scares)
 
     this.health = new Health(eventBus);
     this.stamina = new Stamina(eventBus);
@@ -39,6 +40,11 @@ export default class Player {
 
   spawn() {
     this._applyCameraTransform(0);
+  }
+
+  // Kick a decaying camera shake (0..1-ish). Used by jump scares.
+  shake(amount) {
+    this._shake = Math.min(1.2, this._shake + amount);
   }
 
   update(dt) {
@@ -132,15 +138,20 @@ export default class Player {
   _applyCameraTransform(dt) {
     const bobY = Math.sin(this._bob) * 0.05 * this._bobAmount;
     const bobX = Math.cos(this._bob * 0.5) * 0.035 * this._bobAmount;
+    // Decaying random screen shake.
+    if (this._shake > 0) this._shake = Math.max(0, this._shake - dt * 1.8);
+    const sh = this._shake * this._shake;
+    const shX = (Math.random() - 0.5) * 0.18 * sh;
+    const shY = (Math.random() - 0.5) * 0.18 * sh;
+    const shR = (Math.random() - 0.5) * 0.08 * sh;
     this.camera.position.set(
-      this.position.x + bobX,
-      this.position.y + PLAYER.HEIGHT + bobY,
+      this.position.x + bobX + shX,
+      this.position.y + PLAYER.HEIGHT + bobY + shY,
       this.position.z,
     );
     this.camera.rotation.order = 'YXZ';
-    this.camera.rotation.y = this.yaw;
-    this.camera.rotation.x = this.pitch;
-    void dt;
+    this.camera.rotation.y = this.yaw + shR;
+    this.camera.rotation.x = this.pitch + shR;
   }
 
   // --- Save / load -------------------------------------------------------

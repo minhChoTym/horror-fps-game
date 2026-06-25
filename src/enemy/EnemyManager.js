@@ -32,6 +32,13 @@ export default class EnemyManager {
     for (const e of this.enemies) e.update(dt, this.player.position);
   }
 
+  // Slam an enemy in front of an opened door for a jump-scare. Uses the first
+  // enemy (the stalker); does nothing if none exist.
+  jumpScareAt(x, z) {
+    const e = this.enemies[0];
+    if (e) e.jumpScareAt(x, z, this.player.position);
+  }
+
   clear() {
     for (const e of this.enemies) e.dispose();
     this.enemies = [];
