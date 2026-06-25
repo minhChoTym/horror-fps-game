@@ -11,7 +11,7 @@ export const PLAYER = {
   DAMPING: 10, // velocity damping when no input
   JUMP_SPEED: 5.2,
   GRAVITY: 18,
-  MOUSE_SENSITIVITY: 0.0022,
+  MOUSE_SENSITIVITY: 0.00165, // ~25% lower than 0.0022 for smoother aiming
 };
 
 export const STAMINA = {
@@ -28,7 +28,7 @@ export const HEALTH = {
 
 export const FLASHLIGHT = {
   BATTERY_MAX: 100,
-  DRAIN_PER_SEC: 1.6, // battery drains while light is on
+  DRAIN_PER_SEC: 0.64, // ~60% slower than 1.6 so the flashlight lasts longer
   // Three.js r155+ uses physically-based light units (candela), so spot/point
   // intensities need to be much higher than the pre-r155 (~1-10) range.
   INTENSITY: 160,
