@@ -11,6 +11,7 @@ export default class HUD {
     this.el.id = 'hud';
     this.el.innerHTML = `
       <div class="crosshair"></div>
+      <div class="fps" data-fps hidden>-- FPS</div>
       <div class="stat-bars">
         <div class="stat"><span class="label">HP</span>
           <div class="bar health"><div class="fill" data-fill="health"></div></div>
@@ -29,6 +30,10 @@ export default class HUD {
       stamina: this.el.querySelector('[data-fill="stamina"]'),
       battery: this.el.querySelector('[data-fill="battery"]'),
     };
+    this._fpsEl = this.el.querySelector('[data-fps]');
+    this._fpsVisible = false;
+    this._fpsAccum = 0;
+    this._fpsFrames = 0;
 
     eventBus.on(Events.HEALTH_CHANGED, (v) => this._set('health', v / HEALTH.MAX));
     eventBus.on(Events.STAMINA_CHANGED, (v) => this._set('stamina', v / STAMINA.MAX));
@@ -37,6 +42,25 @@ export default class HUD {
     this._set('health', 1);
     this._set('stamina', 1);
     this._set('battery', 1);
+  }
+
+  // Toggle the on-screen FPS readout (bound to the G key).
+  toggleFps() {
+    this._fpsVisible = !this._fpsVisible;
+    this._fpsEl.hidden = !this._fpsVisible;
+  }
+
+  // Called every rendered frame; averages over ~0.5s for a stable readout.
+  tickFps(dt) {
+    if (!this._fpsVisible || dt <= 0) return;
+    this._fpsAccum += dt;
+    this._fpsFrames += 1;
+    if (this._fpsAccum >= 0.5) {
+      const fps = Math.round(this._fpsFrames / this._fpsAccum);
+      this._fpsEl.textContent = `${fps} FPS`;
+      this._fpsAccum = 0;
+      this._fpsFrames = 0;
+    }
   }
 
   _set(key, fraction) {

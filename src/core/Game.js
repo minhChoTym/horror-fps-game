@@ -281,7 +281,7 @@ export default class Game {
       this.interaction.update();
       this.spawner.update(dt, this.time.elapsed);
       this.enemies.update(dt);
-      this.lighting.update(dt);
+      this.lighting.update(dt, this.player.position);
       this.eventSystem.update(dt);
       this.audio.update(dt, {
         moving: Math.hypot(this.player.velocity.x, this.player.velocity.z) > 0.4,
@@ -291,9 +291,10 @@ export default class Game {
       // Keep flashlight/items animating subtly even when paused-in-menu so the
       // scene doesn't look frozen, but don't advance gameplay.
       this.spawner.update(dt, this.time.elapsed);
-      this.lighting.update(dt);
+      this.lighting.update(dt, this.player.position);
     }
 
+    this.ui.hud.tickFps(dt);
     this.input.endFrame();
     this.rendererWrap.render(this.scene, this.camera);
     requestAnimationFrame(this._loop);
@@ -310,6 +311,7 @@ export default class Game {
     }
     if (input.wasPressed('F5')) this.saveGame();
     if (input.wasPressed('F9')) this.loadGame();
+    if (input.wasPressed('KeyG')) this.ui.hud.toggleFps();
   }
 }
 

@@ -16,7 +16,8 @@ export default class Overlays {
       <div class="controls">
         WASD — Move &nbsp;·&nbsp; Shift — Run &nbsp;·&nbsp; Space — Jump<br/>
         Mouse — Look &nbsp;·&nbsp; F — Flashlight &nbsp;·&nbsp; E — Interact<br/>
-        Tab / I — Inventory &nbsp;·&nbsp; Esc — Pause &nbsp;·&nbsp; F5 — Save &nbsp;·&nbsp; F9 — Load
+        Tab / I — Inventory &nbsp;·&nbsp; Esc — Pause &nbsp;·&nbsp; F5 — Save &nbsp;·&nbsp; F9 — Load<br/>
+        G — FPS counter
       </div>
       <button data-action="start">ENTER THE MANSION</button>
     `);

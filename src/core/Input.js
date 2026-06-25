@@ -82,7 +82,7 @@ export default class Input {
   }
 
   static GAME_KEYS = new Set([
-    'Tab', 'Space', 'KeyI', 'KeyE', 'KeyF',
+    'Tab', 'Space', 'KeyI', 'KeyE', 'KeyF', 'KeyG',
     'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
     'F5', 'F9',
   ]);

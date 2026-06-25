@@ -55,6 +55,21 @@ body {
   box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
 }
 
+.fps {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #8cff9a;
+  text-shadow: 0 1px 2px #000;
+}
+
+.fps[hidden] {
+  display: none;
+}
+
 .stat-bars {
   position: absolute;
   left: 22px;

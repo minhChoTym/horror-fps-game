@@ -3,9 +3,10 @@ import { getItemDef } from './itemDefs.js';
 import { uuid } from '../utils/math.js';
 
 // A pickup-able item that physically exists in the world. It renders as a small
-// glowing solid (cheap, no textures) that gently bobs and spins to draw the
-// eye in the gloom. Implements the `interactable` contract used by the
-// InteractionSystem: { position, prompt, range, interact() }.
+// solid (cheap, no textures, no dynamic light) whose emissive material makes it
+// glow in the dark on its own, and which gently bobs and spins to draw the eye.
+// Implements the `interactable` contract used by the InteractionSystem:
+// { position, prompt, range, interact() }.
 export default class ItemEntity {
   constructor(itemId, x, z, scene) {
     this.def = getItemDef(itemId);
@@ -16,24 +17,19 @@ export default class ItemEntity {
     this.collected = false;
 
     const geo = ItemEntity._geometryFor(itemId);
+    // Strong emissive so the item is visible in the dark without adding a real
+    // light (dynamic lights are the main per-fragment cost on weak GPUs).
     const mat = new THREE.MeshStandardMaterial({
       color: this.def.color,
       emissive: this.def.emissive,
-      emissiveIntensity: 0.9,
+      emissiveIntensity: 1.8,
       roughness: 0.5,
       metalness: 0.2,
     });
     this.mesh = new THREE.Mesh(geo, mat);
     this.baseY = 0.6;
     this.mesh.position.set(x, this.baseY, z);
-    this.mesh.castShadow = true;
     this.mesh.userData.itemEntity = this;
-
-    // A faint glow light makes items findable in the dark (tiny range = cheap).
-    this.glow = new THREE.PointLight(this.def.color, 4.0, 3.5, 1.8);
-    this.glow.position.copy(this.mesh.position);
-    this.mesh.add(this.glow);
-    this.glow.position.set(0, 0, 0);
 
     this._phase = Math.random() * Math.PI * 2;
     scene.add(this.mesh);
@@ -78,6 +74,5 @@ export default class ItemEntity {
     this.mesh.removeFromParent();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
-    if (this.glow) this.glow.removeFromParent();
   }
 }
