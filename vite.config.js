@@ -10,6 +10,14 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    // Allow access through tunnels/proxies (e.g. trycloudflare) when sharing a
+    // local dev/preview link for playtesting.
+    allowedHosts: true,
+  },
+  preview: {
+    host: true,
+    port: 4173,
+    allowedHosts: true,
   },
   build: {
     target: 'es2020',
