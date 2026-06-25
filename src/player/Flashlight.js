@@ -21,7 +21,7 @@ export default class Flashlight {
       FLASHLIGHT.DISTANCE,
       FLASHLIGHT.ANGLE,
       FLASHLIGHT.PENUMBRA,
-      1.4,
+      FLASHLIGHT.DECAY,
     );
     // Position slightly below eye level and in front, like a hand-held torch.
     this.light.position.set(0.15, -0.18, 0.1);

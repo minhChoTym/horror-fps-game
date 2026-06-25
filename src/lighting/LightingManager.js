@@ -23,7 +23,7 @@ export default class LightingManager {
     this.scene.background = new THREE.Color(FOG.COLOR);
 
     // Barely-there ambient so unlit corners aren't pure black.
-    const hemi = new THREE.HemisphereLight(0x20242e, 0x05060a, 0.18);
+    const hemi = new THREE.HemisphereLight(0x20242e, 0x05060a, 0.35);
     this.scene.add(hemi);
     this.ambient = hemi;
 
@@ -35,15 +35,17 @@ export default class LightingManager {
       // Bathrooms are intentionally left dark for tension.
       if (room.type === 'bathroom') continue;
       const center = roomCenter(room);
-      const bulb = new THREE.PointLight(0xffe6c0, 0.0, 13, 2.0);
+      // Distance 17 covers a room; decay 1.8 with candela-scale intensity.
+      const bulb = new THREE.PointLight(0xffe6c0, 0.0, 17, 1.8);
       bulb.position.set(center.x, 3.3, center.z);
-      const baseIntensity = room.type === 'atrium' ? 1.4 : 0.9;
+      const baseIntensity = room.type === 'atrium' ? 26 : 16;
       bulb.userData.base = baseIntensity;
       bulb.intensity = baseIntensity;
 
       // Give the atrium bulb the single shadow-casting role.
       if (!shadowAssigned && room.type === 'atrium' && this.settings.get('shadowsEnabled')) {
         bulb.castShadow = true;
+        this._shadowLight = bulb;
         const size = this.settings.get('shadowMapSize');
         bulb.shadow.mapSize.set(size, size);
         bulb.shadow.camera.near = 0.3;
@@ -101,10 +103,6 @@ export default class LightingManager {
   }
 
   setShadowsEnabled(enabled) {
-    for (const light of this.allLights) {
-      if (light.castShadow !== undefined && light.shadow) {
-        light.castShadow = enabled && light.userData.base > 1.0;
-      }
-    }
+    if (this._shadowLight) this._shadowLight.castShadow = enabled;
   }
 }

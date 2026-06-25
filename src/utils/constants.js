@@ -29,10 +29,13 @@ export const HEALTH = {
 export const FLASHLIGHT = {
   BATTERY_MAX: 100,
   DRAIN_PER_SEC: 1.6, // battery drains while light is on
-  INTENSITY: 6.0,
-  DISTANCE: 22,
+  // Three.js r155+ uses physically-based light units (candela), so spot/point
+  // intensities need to be much higher than the pre-r155 (~1-10) range.
+  INTENSITY: 160,
+  DISTANCE: 28,
+  DECAY: 1.4,
   ANGLE: Math.PI / 7,
-  PENUMBRA: 0.35,
+  PENUMBRA: 0.4,
 };
 
 export const WORLD = {

@@ -30,7 +30,7 @@ export default class ItemEntity {
     this.mesh.userData.itemEntity = this;
 
     // A faint glow light makes items findable in the dark (tiny range = cheap).
-    this.glow = new THREE.PointLight(this.def.color, 0.6, 2.6, 2.0);
+    this.glow = new THREE.PointLight(this.def.color, 4.0, 3.5, 1.8);
     this.glow.position.copy(this.mesh.position);
     this.mesh.add(this.glow);
     this.glow.position.set(0, 0, 0);
